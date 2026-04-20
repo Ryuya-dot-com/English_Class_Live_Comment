@@ -53,6 +53,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="js/firebase-config.js"></script>
+  <script src="js/connection-limit.js"></script>
   <script>
     const roomInputs = document.getElementById("roomInputs");
     const addRoomBtn = document.getElementById("addRoomBtn");
@@ -60,6 +61,10 @@
     const compareGrid = document.getElementById("compareGrid");
 
     let roomCount = 2;
+    let compareConnection = null;
+    window.addEventListener("beforeunload", () => {
+      if (compareConnection) compareConnection.release();
+    });
 
     function updatePlaceholders() {
       roomInputs.querySelectorAll("input").forEach((input, i) => {
@@ -104,6 +109,18 @@
       compareBtn.disabled = true;
       compareBtn.textContent = "読み込み中...";
       compareGrid.innerHTML = "";
+
+      if (!compareConnection) {
+        compareConnection = await ConnectionLimit.registerAppConnection("compare", "");
+        if (!compareConnection.allowed) {
+          alert(compareConnection.message);
+          compareConnection = null;
+          compareBtn.disabled = false;
+          compareBtn.textContent = "比較する";
+          return;
+        }
+      }
+
       compareGrid.style.gridTemplateColumns = codes.length <= 3 ? `repeat(${codes.length}, 1fr)` : "repeat(2, 1fr)";
 
       for (const code of codes) {

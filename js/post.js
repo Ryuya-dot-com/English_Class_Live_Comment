@@ -19,6 +19,28 @@ if (!sessionId) {
 
 document.getElementById("roomCodeDisplay").textContent = roomCode;
 
+(async function initPostPage() {
+const appCapacity = await ConnectionLimit.ensureAppCapacity();
+if (!appCapacity.allowed) {
+  alert(appCapacity.message);
+  window.location.href = "index.html";
+  return;
+}
+
+const roomCapacity = await ConnectionLimit.ensureRoomStudentCapacity(roomCode);
+if (!roomCapacity.allowed) {
+  alert(roomCapacity.message);
+  window.location.href = "index.html";
+  return;
+}
+
+const appConnection = await ConnectionLimit.registerAppConnection("post", roomCode);
+if (!appConnection.allowed) {
+  alert(appConnection.message);
+  window.location.href = "index.html";
+  return;
+}
+
 // DOM要素
 const postForm = document.getElementById("postForm");
 const commentInput = document.getElementById("commentInput");
@@ -62,8 +84,11 @@ db.ref(`rooms/${roomCode}/createdAt`).once("value", (s) => { roomCreatedAt = s.v
 // Firebase Presence（参加人数）
 // ========================================
 
-const presenceRef = db.ref(`rooms/${roomCode}/participants/${sessionId}`);
-presenceRef.set(true);
+const presenceRef = db.ref(`rooms/${roomCode}/participants/${appConnection.id}`);
+presenceRef.set({
+  sid: sessionId,
+  joinedAt: firebase.database.ServerValue.TIMESTAMP,
+});
 presenceRef.onDisconnect().remove();
 
 db.ref(`rooms/${roomCode}/participants`).on("value", (snapshot) => {
@@ -116,6 +141,7 @@ function cleanupListeners() {
 exitBtn.addEventListener("click", () => {
   cleanupListeners();
   presenceRef.remove();
+  appConnection.release();
   window.location.href = "index.html";
 });
 
@@ -1153,3 +1179,4 @@ postForm.addEventListener("submit", async (e) => {
     sendBtn.disabled = false;
   }
 });
+})();

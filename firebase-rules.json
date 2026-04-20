@@ -1,5 +1,13 @@
 {
   "rules": {
+    "_appConnections": {
+      // 無料枠保護用の簡易接続カウンター
+      ".read": true,
+      "$connectionId": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.hasChildren(['page', 'roomCode', 'lastSeen']) && newData.child('page').isString() && newData.child('roomCode').isString() && newData.child('lastSeen').isNumber())"
+      }
+    },
     "rooms": {
       "$roomCode": {
         // ルームの読み取りは誰でも可能

@@ -7,6 +7,14 @@ if (!roomCode) { window.location.href = "index.html"; }
 document.getElementById("roomCodeDisplay").textContent = roomCode;
 document.getElementById("waitingCode").textContent = roomCode;
 
+(async function initDisplayPage() {
+const appConnection = await ConnectionLimit.registerAppConnection("display", roomCode);
+if (!appConnection.allowed) {
+  alert(appConnection.message);
+  window.location.href = "index.html";
+  return;
+}
+
 // QRコード
 const postUrl = `${window.location.origin}/post.html?room=${roomCode}`;
 const qrImg = document.createElement("img");
@@ -929,4 +937,6 @@ window.addEventListener("beforeunload", () => {
   db.ref(`rooms/${roomCode}`).off();
   if (classTimerInterval) clearInterval(classTimerInterval);
   if (quizTimerInterval) clearInterval(quizTimerInterval);
+  appConnection.release();
 });
+})();

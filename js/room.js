@@ -39,6 +39,14 @@ createRoomBtn.addEventListener("click", async () => {
   }
 
   try {
+    const capacity = await ConnectionLimit.ensureAppCapacity();
+    if (!capacity.allowed) {
+      alert(capacity.message);
+      createRoomBtn.disabled = false;
+      createRoomBtn.textContent = "ルームを作成する";
+      return;
+    }
+
     const roomCode = await generateUniqueRoomCode(digits);
     const pinHash = await hashPin(pin);
     await db.ref(`rooms/${roomCode}`).set({
@@ -72,12 +80,23 @@ async function joinRoom() {
   joinRoomBtn.textContent = "確認中...";
 
   try {
+    const capacity = await ConnectionLimit.ensureAppCapacity();
+    if (!capacity.allowed) {
+      alert(capacity.message);
+      return;
+    }
+
     const snapshot = await db.ref(`rooms/${code}`).once("value");
     if (!snapshot.exists()) {
       alert("ルームが見つかりません。コードを確認してください。");
     } else if (snapshot.val().settings?.closed) {
       alert("このルームは終了しています。");
     } else {
+      const roomCapacity = await ConnectionLimit.ensureRoomStudentCapacity(code);
+      if (!roomCapacity.allowed) {
+        alert(roomCapacity.message);
+        return;
+      }
       window.location.href = `post.html?room=${code}`;
     }
   } catch (e) {
