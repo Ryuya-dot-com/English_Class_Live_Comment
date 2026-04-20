@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>授業ライブコメント</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>授業ライブコメント</h1>
+      <p class="subtitle">匿名コメントで授業をもっと活発に</p>
+
+      <!-- 教員用：ルーム作成 -->
+      <div class="section-title">教員用 <span class="help-icon" data-tip="ルームを作成すると表示画面に移ります。&#10;QRコードやルームコードを学生に共有してください。&#10;管理パネルから投票・クイズ・ピア評価などを開始できます。">?</span></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+        <label style="font-size:14px;color:var(--text-light);white-space:nowrap;">コード桁数 <span class="help-icon" data-tip="少人数(〜30人)は4桁、大人数は6桁がおすすめです。&#10;桁数が多いほどコードの重複リスクが低くなります。">?</span></label>
+        <select id="codeLength" style="padding:8px 12px;border:2px solid var(--border);border-radius:8px;font-size:16px;font-family:inherit;background:var(--card-bg);color:var(--text);outline:none;flex:1;">
+          <option value="4" selected>4桁（少人数向け）</option>
+          <option value="5">5桁</option>
+          <option value="6">6桁（大人数向け）</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+        <label style="font-size:14px;color:var(--text-light);white-space:nowrap;">管理PIN <span class="help-icon" data-tip="ダッシュボードへのアクセスに必要な暗証番号です。&#10;4桁以上の数字を設定してください。">?</span></label>
+        <input type="password" id="adminPin" placeholder="暗証番号（4桁以上）" inputmode="numeric"
+               style="flex:1;padding:8px 12px;border:2px solid var(--border);border-radius:8px;font-size:16px;font-family:inherit;outline:none;">
+      </div>
+      <button class="btn btn-primary" id="createRoomBtn">ルームを作成する</button>
+
+      <div class="divider">または</div>
+
+      <!-- 学生用：ルーム参加 -->
+      <div class="section-title">学生用 <span class="help-icon" data-tip="教員から共有されたルームコードを入力して参加します。">?</span></div>
+      <div class="input-group">
+        <input type="text" id="roomCodeInput" placeholder="ルームコード"
+               maxlength="6" inputmode="numeric" pattern="[0-9]*">
+        <button class="btn btn-primary" id="joinRoomBtn">参加</button>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <a href="compare.html" style="color:var(--text-light);font-size:13px;">ルーム比較</a>
+    </div>
+  </div>
+
+  <script>document.addEventListener("click",e=>{const h=e.target.closest(".help-icon");document.querySelectorAll(".help-icon.show-tip").forEach(i=>{if(i!==h)i.classList.remove("show-tip")});if(h)h.classList.toggle("show-tip");})</script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/room.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+  "rules": {
+    "rooms": {
+      "$roomCode": {
+        // ルームの読み取りは誰でも可能
+        ".read": true,
+
+        // ルームの作成は空の場所にのみ許可（上書き防止）
+        ".write": "!data.exists()",
+
+        "settings": {
+          // 設定の読み取りは誰でも可能、書き込みも許可（教員PIN認証はクライアント側）
+          ".write": true
+        },
+        "comments": {
+          ".write": true,
+          "$commentId": {
+            ".validate": "newData.hasChildren(['text', 'timestamp', 'sid']) && newData.child('text').isString() && newData.child('text').val().length <= 200"
+          }
+        },
+        "stamps": {
+          ".write": true,
+          "$stampId": {
+            ".validate": "newData.hasChildren(['emoji', 'timestamp']) && newData.child('emoji').isString() && newData.child('emoji').val().length <= 10"
+          }
+        },
+        "participants": {
+          ".write": true
+        },
+        "understanding": {
+          ".write": true,
+          "$sessionId": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          }
+        },
+        "activity": {
+          ".write": true
+        },
+        "timer": {
+          ".write": true
+        },
+        "createdAt": {
+          ".write": true
+        },
+        "adminPinHash": {
+          ".write": true,
+          ".read": true
+        }
+      }
+    }
+  }
+}

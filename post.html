@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>コメント投稿 - 授業ライブコメント</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー -->
+    <div class="page-header">
+      <div class="room-badge">
+        ルーム <strong id="roomCodeDisplay">----</strong>
+        <span class="participant-count"><span class="dot"></span> <span id="participantCount">0</span>人</span>
+      </div>
+      <span id="studentTimer" style="font-size:14px;font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums;" class="hidden"></span>
+      <button class="exit-btn" id="exitBtn">退出</button>
+    </div>
+
+    <!-- アクティビティパネル（アクティブ時のみ表示） -->
+    <div class="card poll-panel hidden" id="pollPanel">
+      <div class="poll-question" id="pollQuestion"></div>
+      <div class="poll-options" id="pollOptions"></div>
+      <p class="poll-voted-msg hidden" id="pollVotedMsg">投票しました!</p>
+    </div>
+
+    <div class="card hidden" id="wordcloudPanel">
+      <div class="poll-question" id="wcQuestion"></div>
+      <div class="wordcloud-input">
+        <input type="text" id="wcInput" placeholder="キーワードを入力..." maxlength="20">
+        <button class="btn btn-primary" id="wcSubmitBtn">送信</button>
+      </div>
+      <p class="wordcloud-submitted hidden" id="wcSubmitted"></p>
+    </div>
+
+    <div class="card hidden" id="qaPanel">
+      <div class="poll-question" id="qaTitle"></div>
+      <div class="wordcloud-input" style="margin-bottom: 12px;">
+        <input type="text" id="qaInput" placeholder="質問を入力..." maxlength="100">
+        <button class="btn btn-primary" id="qaSubmitBtn">質問</button>
+      </div>
+      <div class="qa-list" id="qaList"></div>
+    </div>
+
+    <div class="card hidden" id="scalePanel">
+      <div class="poll-question" id="scaleQuestion"></div>
+      <div class="scale-buttons" id="scaleButtons"></div>
+      <p class="poll-voted-msg hidden" id="scaleSubmitted">回答しました!</p>
+    </div>
+
+    <div class="card hidden" id="quizPanel">
+      <div class="quiz-timer" id="quizTimer"></div>
+      <div class="poll-question" id="quizQuestion"></div>
+      <div class="poll-options" id="quizOptions"></div>
+      <div class="quiz-result-msg hidden" id="quizResult"></div>
+    </div>
+
+    <div class="card hidden" id="stickyPanel">
+      <div class="poll-question" id="stickyTopic"></div>
+      <div class="sticky-colors" id="stickyColors">
+        <button class="sticky-color-btn selected" data-color="#fef08a" style="background:#fef08a;"></button>
+        <button class="sticky-color-btn" data-color="#bbf7d0" style="background:#bbf7d0;"></button>
+        <button class="sticky-color-btn" data-color="#bfdbfe" style="background:#bfdbfe;"></button>
+        <button class="sticky-color-btn" data-color="#fecaca" style="background:#fecaca;"></button>
+        <button class="sticky-color-btn" data-color="#e9d5ff" style="background:#e9d5ff;"></button>
+      </div>
+      <div class="wordcloud-input">
+        <input type="text" id="stickyInput" placeholder="付箋に書く内容..." maxlength="60">
+        <button class="btn btn-primary" id="stickySubmitBtn">貼る</button>
+      </div>
+    </div>
+
+    <!-- ピアフィードバック -->
+    <div class="card hidden" id="peerPanel">
+      <div class="peer-presenter" id="peerPresenterName"></div>
+      <div class="peer-presenter-label">の発表を評価</div>
+
+      <div class="peer-realname-input">
+        <label>実名必須</label>
+        <input type="text" id="peerRealname" placeholder="学籍番号_名前（例: A1234_山田太郎）">
+      </div>
+
+      <div class="peer-criteria-list" id="peerCriteriaList"></div>
+
+      <div class="peer-comment">
+        <textarea id="peerCommentInput" placeholder="コメント（良かった点・改善点など）" maxlength="200"></textarea>
+      </div>
+
+      <p class="peer-validation-error hidden" id="peerError"></p>
+      <button class="btn btn-primary" id="peerSubmitBtn" style="margin-top: 12px;">評価を送信</button>
+      <p class="poll-voted-msg hidden" id="peerSubmitted">評価を送信しました!</p>
+    </div>
+
+    <!-- ロールプレイ -->
+    <div class="card hidden" id="roleplayPanel">
+      <div class="poll-question" id="roleplayTopic"></div>
+      <div class="role-select-row" id="roleSelectRow"></div>
+      <div class="post-form hidden" id="roleplayArgForm">
+        <textarea id="roleplayArgInput" placeholder="意見を入力..." maxlength="200"></textarea>
+        <button class="btn btn-primary" id="roleplayArgBtn">投稿</button>
+      </div>
+      <div class="roleplay-feed" id="roleplayFeed"></div>
+    </div>
+
+    <!-- グループ -->
+    <div class="card hidden" id="groupPanel">
+      <div class="poll-question">グループを選択してください</div>
+      <div class="role-select-row" id="groupSelectRow"></div>
+      <p class="poll-voted-msg hidden" id="groupJoined"></p>
+    </div>
+
+    <!-- 相互添削 -->
+    <div class="card hidden" id="peerEditPanel">
+      <div class="poll-question" id="peerEditPrompt"></div>
+      <!-- Phase 1: 作文投稿 -->
+      <div id="peerEditPhase1">
+        <div class="peer-realname-input">
+          <label>実名必須</label>
+          <input type="text" id="peerEditRealname" placeholder="学籍番号_名前">
+        </div>
+        <textarea id="peerEditTextInput" placeholder="英作文を入力..." maxlength="500" style="height:100px;"></textarea>
+        <button class="btn btn-primary" id="peerEditSubmitBtn" style="margin-top:8px;">作文を提出</button>
+      </div>
+      <!-- Phase 2: 添削 -->
+      <div id="peerEditPhase2" class="hidden">
+        <p class="poll-voted-msg">作文を提出しました。他の学生の作文を添削しましょう。</p>
+        <div class="peer-edit-submissions" id="peerEditSubmissions"></div>
+      </div>
+    </div>
+
+    <!-- 早押しクイズ -->
+    <div class="card hidden" id="speedQuizPanel">
+      <div class="peer-realname-input" id="sqNameInput">
+        <label>実名必須</label>
+        <input type="text" id="sqRealname" placeholder="学籍番号_名前">
+      </div>
+      <div id="sqGameArea" class="hidden">
+        <div class="quiz-timer" id="sqTimer"></div>
+        <div class="poll-question" id="sqQuestion"></div>
+        <div class="poll-options" id="sqOptions"></div>
+        <div class="quiz-result-msg hidden" id="sqResult"></div>
+        <div class="speed-quiz-leaderboard hidden" id="sqLeaderboard"></div>
+      </div>
+    </div>
+
+    <!-- 理解度メーター -->
+    <div class="card hidden" id="understandingCard">
+      <div class="section-title">理解度 <span class="help-icon" data-tip="スライダーを動かすと教員にリアルタイムで伝わります。&#10;授業の進め方の参考になります。">?</span></div>
+      <div class="understanding-meter">
+        <span class="meter-label">わからない</span>
+        <input type="range" id="understandingSlider" min="0" max="100" value="50">
+        <span class="meter-label">わかる</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <!-- ニックネーム -->
+      <div class="nickname-bar" id="nicknameBar">
+        <label>表示名</label>
+        <input type="text" id="nicknameInput" placeholder="ニックネーム（任意）" maxlength="12">
+      </div>
+
+      <!-- 一時停止中の表示 -->
+      <div class="paused-overlay hidden" id="pausedOverlay">コメントは一時停止中です</div>
+      <div class="closed-overlay hidden" id="closedOverlay">このルームは終了しました</div>
+
+      <!-- スタンプ -->
+      <div class="stamp-row" id="stampRow">
+        <button type="button" class="stamp-btn" data-stamp="👍">👍</button>
+        <button type="button" class="stamp-btn" data-stamp="👏">👏</button>
+        <button type="button" class="stamp-btn" data-stamp="😂">😂</button>
+        <button type="button" class="stamp-btn" data-stamp="❓">❓</button>
+        <button type="button" class="stamp-btn" data-stamp="💡">💡</button>
+        <button type="button" class="stamp-btn" data-stamp="🎉">🎉</button>
+      </div>
+
+      <form class="post-form" id="postForm">
+        <!-- 返信バー（返信時のみ表示） -->
+        <div class="reply-bar hidden" id="replyBar">
+          <span>返信:</span>
+          <span class="reply-text" id="replyText"></span>
+          <button type="button" class="reply-cancel" id="replyCancel">✕</button>
+        </div>
+        <textarea id="commentInput" placeholder="コメントを入力..." maxlength="100"></textarea>
+        <div class="cooldown-bar" id="cooldownBar">
+          <div class="cooldown-bar-fill" id="cooldownFill"></div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="sendBtn">送信</button>
+        <p class="post-status" id="postStatus"></p>
+      </form>
+    </div>
+
+    <!-- コメント一覧 -->
+    <div class="card">
+      <div class="section-title">みんなのコメント</div>
+      <div class="comment-feed" id="commentFeed">
+        <p class="feed-empty" id="feedEmpty">まだコメントはありません</p>
+      </div>
+    </div>
+  </div>
+
+  <script>document.addEventListener("click",e=>{const h=e.target.closest(".help-icon");document.querySelectorAll(".help-icon.show-tip").forEach(i=>{if(i!==h)i.classList.remove("show-tip")});if(h)h.classList.toggle("show-tip");})</script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/word-filter.js"></script>
+  <script src="js/post.js"></script>
+</body>
+</html>

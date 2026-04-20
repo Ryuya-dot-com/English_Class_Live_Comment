@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ルーム比較 - 授業ライブコメント</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .room-inputs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .room-input-row { display: flex; gap: 8px; align-items: center; }
+    .room-input-row input { flex: 1; }
+    .remove-room-btn {
+      width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card-bg); color: var(--text-light); font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .remove-room-btn:hover { border-color: var(--danger); color: var(--danger); }
+    .add-room-btn {
+      padding: 10px; border: 2px dashed var(--border); border-radius: 12px;
+      background: transparent; color: var(--text-light); font-size: 14px;
+      cursor: pointer; font-family: inherit; width: 100%; transition: all 0.15s;
+    }
+    .add-room-btn:hover { border-color: var(--primary); color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="container" style="max-width: 960px;">
+    <div class="card">
+      <h1>ルーム比較</h1>
+      <p class="subtitle">複数のルームのコメント・参加データを比較</p>
+
+      <div class="room-inputs" id="roomInputs">
+        <div class="room-input-row">
+          <input type="text" placeholder="ルームコード 1" maxlength="6" inputmode="numeric" pattern="[0-9]*">
+          <button class="remove-room-btn" title="削除">✕</button>
+        </div>
+        <div class="room-input-row">
+          <input type="text" placeholder="ルームコード 2" maxlength="6" inputmode="numeric" pattern="[0-9]*">
+          <button class="remove-room-btn" title="削除">✕</button>
+        </div>
+      </div>
+      <button class="add-room-btn" id="addRoomBtn">+ ルームを追加</button>
+
+      <div style="margin-top: 12px;">
+        <button class="btn btn-primary" id="compareBtn">比較する</button>
+      </div>
+    </div>
+
+    <div class="compare-grid" id="compareGrid" style="margin-top: 16px;"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script>
+    const roomInputs = document.getElementById("roomInputs");
+    const addRoomBtn = document.getElementById("addRoomBtn");
+    const compareBtn = document.getElementById("compareBtn");
+    const compareGrid = document.getElementById("compareGrid");
+
+    let roomCount = 2;
+
+    function updatePlaceholders() {
+      roomInputs.querySelectorAll("input").forEach((input, i) => {
+        input.placeholder = `ルームコード ${i + 1}`;
+      });
+    }
+
+    function updateRemoveButtons() {
+      const rows = roomInputs.querySelectorAll(".room-input-row");
+      rows.forEach((row) => {
+        row.querySelector(".remove-room-btn").disabled = rows.length <= 2;
+        row.querySelector(".remove-room-btn").style.visibility = rows.length <= 2 ? "hidden" : "visible";
+      });
+    }
+
+    addRoomBtn.addEventListener("click", () => {
+      roomCount++;
+      const row = document.createElement("div");
+      row.className = "room-input-row";
+      row.innerHTML = `<input type="text" placeholder="ルームコード ${roomCount}" maxlength="6" inputmode="numeric" pattern="[0-9]*"><button class="remove-room-btn" title="削除">✕</button>`;
+      roomInputs.appendChild(row);
+      updateRemoveButtons();
+    });
+
+    roomInputs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".remove-room-btn");
+      if (!btn) return;
+      const rows = roomInputs.querySelectorAll(".room-input-row");
+      if (rows.length <= 2) return;
+      btn.closest(".room-input-row").remove();
+      updatePlaceholders();
+      updateRemoveButtons();
+    });
+
+    compareBtn.addEventListener("click", async () => {
+      const codes = [...roomInputs.querySelectorAll("input")]
+        .map((el) => el.value.trim())
+        .filter((c) => /^\d{4,6}$/.test(c));
+
+      if (codes.length < 2) { alert("2つ以上のルームコードを入力してください。"); return; }
+
+      compareBtn.disabled = true;
+      compareBtn.textContent = "読み込み中...";
+      compareGrid.innerHTML = "";
+      compareGrid.style.gridTemplateColumns = codes.length <= 3 ? `repeat(${codes.length}, 1fr)` : "repeat(2, 1fr)";
+
+      for (const code of codes) {
+        const snapshot = await db.ref(`rooms/${code}`).once("value");
+        const room = snapshot.val();
+        if (!room) {
+          compareGrid.innerHTML += `<div class="compare-room"><h3>ルーム ${code}</h3><p style="color:var(--text-light);">見つかりません</p></div>`;
+          continue;
+        }
+
+        const comments = room.comments ? Object.values(room.comments) : [];
+        const stamps = room.stamps ? Object.values(room.stamps) : [];
+        const participants = room.participants ? Object.keys(room.participants).length : 0;
+        const understanding = room.understanding ? Object.values(room.understanding) : [];
+        const avgUnderstanding = understanding.length > 0
+          ? Math.round(understanding.reduce((a, b) => a + b, 0) / understanding.length)
+          : null;
+
+        let html = `<div class="compare-room">`;
+        html += `<h3>ルーム ${code}</h3>`;
+        html += `<div style="display:flex;gap:20px;margin:12px 0;">`;
+        html += `<div><div class="compare-stat">${comments.length}</div><div class="compare-label">コメント</div></div>`;
+        html += `<div><div class="compare-stat">${stamps.length}</div><div class="compare-label">スタンプ</div></div>`;
+        html += `<div><div class="compare-stat">${participants}</div><div class="compare-label">参加者</div></div>`;
+        html += `</div>`;
+
+        if (avgUnderstanding !== null) {
+          html += `<div class="compare-bar-row">`;
+          html += `<span class="label">理解度</span>`;
+          html += `<div class="bar"><div class="bar-fill" style="width:${avgUnderstanding}%;background:hsl(${(avgUnderstanding/100)*120},70%,50%);"></div></div>`;
+          html += `<span style="font-size:13px;font-weight:700;">${avgUnderstanding}%</span>`;
+          html += `</div>`;
+        }
+
+        if (comments.length > 0 && room.createdAt) {
+          const buckets = {};
+          comments.forEach((c) => {
+            const min = Math.floor((c.timestamp - room.createdAt) / 300000) * 5;
+            buckets[min] = (buckets[min] || 0) + 1;
+          });
+          const maxBucket = Math.max(...Object.values(buckets));
+          html += `<div style="margin-top:12px;"><div class="compare-label">コメント頻度（5分ごと）</div>`;
+          Object.entries(buckets).sort((a, b) => a[0] - b[0]).forEach(([min, count]) => {
+            html += `<div class="compare-bar-row"><span class="label">${min}分</span><div class="bar"><div class="bar-fill" style="width:${(count/maxBucket)*100}%"></div></div><span style="font-size:12px;">${count}</span></div>`;
+          });
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+        compareGrid.innerHTML += html;
+      }
+
+      compareBtn.disabled = false;
+      compareBtn.textContent = "比較する";
+    });
+  </script>
+</body>
+</html>

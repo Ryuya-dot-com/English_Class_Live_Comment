@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>コメント表示 - 授業ライブコメント</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="display-page">
+  <!-- ヘッダー -->
+  <div class="display-header" id="displayHeader">
+    <div class="room-label">
+      ルーム<span id="roomCodeDisplay">----</span>
+      <span class="participant-badge" id="participantBadge">0人参加中</span>
+    </div>
+    <div class="header-controls">
+      <div class="mode-toggle">
+        <button id="flowModeBtn" class="active">流れる</button>
+        <button id="chatModeBtn">チャット</button>
+      </div>
+      <button class="header-btn" id="fullscreenBtn">全画面</button>
+      <button class="header-btn" id="dashboardBtn">管理</button>
+    </div>
+  </div>
+
+  <!-- 待機画面 -->
+  <div class="waiting-screen" id="waitingScreen">
+    <div class="qr-code" id="qrCode"></div>
+    <div class="waiting-code" id="waitingCode">----</div>
+    <p>QRコードを読み取って参加してください</p>
+    <p class="waiting-hint">または上記のコードを入力</p>
+    <div class="waiting-participants"><span id="waitingParticipants">0</span> 人が参加中</div>
+  </div>
+
+  <!-- ニコニコ風 流れるコメント -->
+  <div class="flow-container" id="flowContainer"></div>
+
+  <!-- チャット風 リスト表示 -->
+  <div class="chat-container hidden" id="chatContainer">
+    <div class="chat-list" id="chatList"></div>
+  </div>
+
+  <!-- 授業タイマー -->
+  <div class="class-timer hidden" id="classTimer"></div>
+
+  <!-- 理解度メーター -->
+  <div class="understanding-display hidden" id="understandingDisplay">
+    <span class="understanding-label">理解度</span>
+    <div class="understanding-bar">
+      <div class="understanding-bar-fill" id="understandingFill"></div>
+    </div>
+    <span class="understanding-label" id="understandingPct"></span>
+  </div>
+
+  <!-- コメントカウンター -->
+  <div class="comment-counter" id="commentCounter"></div>
+
+  <!-- 投票結果 -->
+  <div class="poll-results-overlay hidden" id="pollResults">
+    <div class="poll-results-question" id="pollResultsQuestion"></div>
+    <div class="poll-results-bars" id="pollResultsBars"></div>
+  </div>
+
+  <!-- ワードクラウド表示 -->
+  <div class="wordcloud-display hidden" id="wordcloudDisplay"></div>
+
+  <!-- Q&A表示 -->
+  <div class="qa-display hidden" id="qaDisplay"></div>
+
+  <!-- スケール表示 -->
+  <div class="scale-display hidden" id="scaleDisplay">
+    <div class="scale-display-question" id="scaleDisplayQuestion"></div>
+    <div class="scale-bars" id="scaleBars"></div>
+    <div class="scale-avg" id="scaleAvg"></div>
+  </div>
+
+  <!-- クイズ表示 -->
+  <div class="quiz-display hidden" id="quizDisplay">
+    <div class="quiz-display-timer" id="quizDisplayTimer"></div>
+    <div class="quiz-display-question" id="quizDisplayQuestion"></div>
+    <div class="quiz-display-options" id="quizDisplayOptions"></div>
+    <div class="quiz-display-stats" id="quizDisplayStats"></div>
+  </div>
+
+  <!-- 付箋表示 -->
+  <div class="sticky-display hidden" id="stickyDisplay"></div>
+
+  <!-- ロールプレイ表示 -->
+  <div class="activity-columns hidden" id="roleplayDisplay"></div>
+
+  <!-- グループ表示 -->
+  <div class="activity-columns hidden" id="groupDisplay"></div>
+
+  <!-- 相互添削表示 -->
+  <div class="peer-edit-display hidden" id="peerEditDisplay"></div>
+
+  <!-- 早押しクイズ表示 -->
+  <div class="speed-quiz-display hidden" id="speedQuizDisplay"></div>
+
+  <!-- ピアフィードバック結果表示 -->
+  <div class="peer-display hidden" id="peerDisplay">
+    <div class="peer-display-presenter" id="peerDisplayPresenter"></div>
+    <div class="peer-display-label">ピアフィードバック</div>
+    <div class="peer-display-criteria" id="peerDisplayCriteria"></div>
+    <div class="peer-display-comments" id="peerDisplayComments"></div>
+    <div class="peer-display-stats" id="peerDisplayStats"></div>
+  </div>
+
+  <!-- 教員ダッシュボード -->
+  <div class="dashboard-panel" id="dashboardPanel">
+    <div class="dashboard-header">
+      <h2>管理パネル</h2>
+      <button class="dashboard-close" id="dashboardClose">✕</button>
+    </div>
+    <div class="dashboard-body">
+      <!-- コメント制御 -->
+      <div class="dash-section">
+        <h3>コメント制御 <span class="help-icon" data-tip="コメント受付をOFFにすると学生の投稿を一時停止できます。&#10;説明中や発表中に使うと効果的です。">?</span></h3>
+        <div class="dash-toggle">
+          <label>コメント受付</label>
+          <div class="toggle-switch active" id="pauseToggle"></div>
+        </div>
+        <div class="dash-toggle" style="margin-top: 6px;">
+          <label>理解度メーター <span class="help-icon" data-tip="学生がリアルタイムで理解度を送信。&#10;画面左下に平均値が表示されます。&#10;授業のペース調整に活用できます。">?</span></label>
+          <div class="toggle-switch" id="understandingToggle"></div>
+        </div>
+        <div class="dash-toggle" style="margin-top: 6px;">
+          <label>ニックネーム表示 <span class="help-icon" data-tip="ONにすると学生がニックネームを設定でき、&#10;コメントに表示されます。&#10;匿名のままにしたい場合はOFFのままにしてください。">?</span></label>
+          <div class="toggle-switch" id="nicknameToggle"></div>
+        </div>
+      </div>
+
+      <!-- 授業タイマー -->
+      <div class="dash-section">
+        <h3>授業タイマー <span class="help-icon" data-tip="画面右上にカウントダウンを表示します。&#10;残り1分で点滅警告になります。">?</span></h3>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="number" id="timerMinutes" placeholder="分" min="1" max="180"
+                 style="width:60px;padding:6px 8px;border:1px solid rgba(255,255,255,0.15);border-radius:6px;background:rgba(255,255,255,0.05);color:#fff;font-size:14px;font-family:inherit;outline:none;">
+          <span style="color:rgba(255,255,255,0.5);font-size:13px;">分</span>
+          <button class="dash-btn" id="timerStartBtn" style="width:auto;padding:6px 14px;">開始</button>
+          <button class="dash-btn danger" id="timerStopBtn" style="width:auto;padding:6px 14px;display:none;">停止</button>
+        </div>
+      </div>
+
+      <!-- テンプレート -->
+      <div class="dash-section">
+        <h3>テンプレート <span class="help-icon" data-tip="ワンクリックでアクティビティを開始できるプリセットです。&#10;フォームにテーマが自動入力されます。">?</span></h3>
+        <div class="template-row">
+          <button class="template-btn" data-tpl="review">授業振り返り</button>
+          <button class="template-btn" data-tpl="understand">理解度チェック</button>
+          <button class="template-btn" data-tpl="brainstorm">ブレスト</button>
+          <button class="template-btn" data-tpl="question">質問受付</button>
+        </div>
+      </div>
+
+      <!-- 活用例 -->
+      <div class="dash-section">
+        <details class="tips-panel">
+          <summary>授業での活用アイデア</summary>
+          <ul>
+            <li><strong>ディベート:</strong> 賛成派・反対派で別ルームを作成し、それぞれの立場でコメントを収集。比較ページで意見を対比</li>
+            <li><strong>ジグソー活動:</strong> 異なる英文を各ルームで読解・議論し、最後にグループで統合。ルーム比較で全体像を確認</li>
+            <li><strong>発表フィードバック:</strong> ピア評価で発表者ごとに評価を実施。CSV出力で実習日誌に添付</li>
+            <li><strong>リアクション促進:</strong> スタンプで発表中に非言語的フィードバック。発表者の自信につなげる</li>
+            <li><strong>理解度チェック:</strong> 授業中にスケール評価で理解度を確認し、補足説明のタイミングを判断</li>
+            <li><strong>ブレインストーミング:</strong> ワードクラウドでキーワードを収集。頻出語から授業の要点を可視化</li>
+            <li><strong>Q&Aセッション:</strong> いいね機能で重要な質問を優先表示。全員の疑問を効率的に把握</li>
+          </ul>
+        </details>
+      </div>
+
+      <!-- アクティビティ -->
+      <div class="dash-section">
+        <h3>アクティビティ <span class="help-icon" data-tip="タブを切り替えて各アクティビティを開始できます。&#10;同時に1つのアクティビティのみ実行可能です。&#10;終了ボタンで停止してから次を開始してください。">?</span></h3>
+        <div class="activity-type-tabs" id="activityTabs">
+          <button class="activity-type-tab active" data-type="poll">投票</button>
+          <button class="activity-type-tab" data-type="wordcloud">ワードクラウド</button>
+          <button class="activity-type-tab" data-type="qa">Q&A</button>
+          <button class="activity-type-tab" data-type="scale">スケール</button>
+          <button class="activity-type-tab" data-type="quiz">クイズ</button>
+          <button class="activity-type-tab" data-type="sticky">付箋</button>
+          <button class="activity-type-tab" data-type="peer">ピア評価</button>
+          <button class="activity-type-tab" data-type="roleplay">ロールプレイ</button>
+          <button class="activity-type-tab" data-type="group">グループ</button>
+          <button class="activity-type-tab" data-type="peer-edit">相互添削</button>
+          <button class="activity-type-tab" data-type="speed-quiz">早押し</button>
+        </div>
+
+        <!-- 投票フォーム -->
+        <div class="activity-form active" id="form-poll">
+          <input type="text" id="pollQuestionInput" placeholder="質問を入力...">
+          <input type="text" id="pollOption1" placeholder="選択肢 1">
+          <input type="text" id="pollOption2" placeholder="選択肢 2">
+          <input type="text" id="pollOption3" placeholder="選択肢 3（任意）">
+          <input type="text" id="pollOption4" placeholder="選択肢 4（任意）">
+          <button class="dash-btn" id="pollStartBtn">投票を開始</button>
+        </div>
+
+        <!-- ワードクラウドフォーム -->
+        <div class="activity-form" id="form-wordcloud">
+          <input type="text" id="wcQuestionInput" placeholder="テーマを入力...（例：この授業のキーワード）">
+          <button class="dash-btn" id="wcStartBtn">ワードクラウドを開始</button>
+        </div>
+
+        <!-- Q&Aフォーム -->
+        <div class="activity-form" id="form-qa">
+          <input type="text" id="qaTopicInput" placeholder="トピック（例：質問を受け付けます）">
+          <button class="dash-btn" id="qaStartBtn">Q&Aを開始</button>
+        </div>
+
+        <!-- スケールフォーム -->
+        <div class="activity-form" id="form-scale">
+          <input type="text" id="scaleQuestionInput" placeholder="質問（例：理解度を教えてください）">
+          <button class="dash-btn" id="scaleStartBtn">スケール評価を開始</button>
+        </div>
+
+        <!-- クイズフォーム -->
+        <div class="activity-form" id="form-quiz">
+          <input type="text" id="quizQuestionInput" placeholder="問題を入力...">
+          <input type="text" id="quizOpt1" placeholder="選択肢 A">
+          <input type="text" id="quizOpt2" placeholder="選択肢 B">
+          <input type="text" id="quizOpt3" placeholder="選択肢 C（任意）">
+          <input type="text" id="quizOpt4" placeholder="選択肢 D（任意）">
+          <input type="text" id="quizCorrect" placeholder="正解の番号（1〜4）">
+          <button class="dash-btn" id="quizStartBtn">クイズを開始</button>
+        </div>
+
+        <!-- 付箋フォーム -->
+        <div class="activity-form" id="form-sticky">
+          <input type="text" id="stickyTopicInput" placeholder="テーマ（例：改善点を付箋に書こう）">
+          <button class="dash-btn" id="stickyStartBtn">付箋モードを開始</button>
+        </div>
+
+        <!-- ピア評価フォーム -->
+        <div class="activity-form" id="form-peer">
+          <input type="text" id="peerPresenterInput" placeholder="発表者名">
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);margin:-4px 0 4px;">評価項目</div>
+          <div class="criteria-editor" id="criteriaEditor">
+            <div class="criteria-row">
+              <input type="text" value="発音" placeholder="項目名">
+              <select><option>3</option><option>4</option><option selected>5</option><option>10</option></select>
+              <button class="criteria-remove">✕</button>
+            </div>
+            <div class="criteria-row">
+              <input type="text" value="内容" placeholder="項目名">
+              <select><option>3</option><option>4</option><option selected>5</option><option>10</option></select>
+              <button class="criteria-remove">✕</button>
+            </div>
+            <div class="criteria-row">
+              <input type="text" value="構成" placeholder="項目名">
+              <select><option>3</option><option>4</option><option selected>5</option><option>10</option></select>
+              <button class="criteria-remove">✕</button>
+            </div>
+            <div class="criteria-row">
+              <input type="text" value="アイコンタクト" placeholder="項目名">
+              <select><option>3</option><option>4</option><option selected>5</option><option>10</option></select>
+              <button class="criteria-remove">✕</button>
+            </div>
+          </div>
+          <button class="add-criteria-btn" id="addCriteriaBtn">+ 項目を追加</button>
+          <button class="dash-btn" id="peerStartBtn" style="margin-top: 8px;">ピア評価を開始</button>
+        </div>
+
+        <!-- ロールプレイフォーム -->
+        <div class="activity-form" id="form-roleplay">
+          <input type="text" id="roleplayTopicInput" placeholder="トピック（例：英語の早期教育に賛成？反対？）">
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);margin:-4px 0 4px;">役割（名前と色）</div>
+          <div class="role-editor" id="roleEditor">
+            <div class="role-editor-row">
+              <input type="text" value="賛成" placeholder="役割名">
+              <span class="role-color-dot selected" data-color="#ef4444" style="background:#ef4444;"></span>
+              <button class="criteria-remove">✕</button>
+            </div>
+            <div class="role-editor-row">
+              <input type="text" value="反対" placeholder="役割名">
+              <span class="role-color-dot selected" data-color="#3b82f6" style="background:#3b82f6;"></span>
+              <button class="criteria-remove">✕</button>
+            </div>
+          </div>
+          <button class="add-criteria-btn" id="addRoleBtn">+ 役割を追加</button>
+          <button class="dash-btn" id="roleplayStartBtn" style="margin-top:8px;">ロールプレイを開始</button>
+        </div>
+
+        <!-- グループフォーム -->
+        <div class="activity-form" id="form-group">
+          <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:4px;">グループ名（カンマ区切り）</div>
+          <input type="text" id="groupNamesInput" placeholder="A班, B班, C班" value="A班, B班, C班">
+          <button class="dash-btn" id="groupStartBtn" style="margin-top:8px;">グループ活動を開始</button>
+        </div>
+
+        <!-- 相互添削フォーム -->
+        <div class="activity-form" id="form-peer-edit">
+          <input type="text" id="peerEditPromptInput" placeholder="テーマ（例：自己紹介を英語で書いてみよう）">
+          <button class="dash-btn" id="peerEditStartBtn">相互添削を開始</button>
+        </div>
+
+        <!-- 早押しクイズフォーム -->
+        <div class="activity-form" id="form-speed-quiz">
+          <div class="sq-question-editor" id="sqQuestionEditor">
+            <div class="sq-question-block">
+              <div class="sq-label">第1問</div>
+              <input type="text" class="sq-q" placeholder="問題文">
+              <input type="text" class="sq-a" placeholder="選択肢A">
+              <input type="text" class="sq-b" placeholder="選択肢B">
+              <input type="text" class="sq-c" placeholder="選択肢C（任意）">
+              <input type="text" class="sq-d" placeholder="選択肢D（任意）">
+              <input type="text" class="sq-correct" placeholder="正解番号（1〜4）">
+            </div>
+          </div>
+          <button class="add-criteria-btn" id="addSqQuestionBtn">+ 問題を追加</button>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:8px;">
+            <span style="font-size:12px;color:rgba(255,255,255,0.4);">制限時間</span>
+            <select id="sqTimeLimit" style="padding:4px 8px;border:1px solid rgba(255,255,255,0.15);border-radius:6px;background:rgba(255,255,255,0.05);color:#fff;font-size:13px;font-family:inherit;">
+              <option value="10">10秒</option>
+              <option value="15" selected>15秒</option>
+              <option value="20">20秒</option>
+              <option value="30">30秒</option>
+            </select>
+          </div>
+          <button class="dash-btn" id="speedQuizStartBtn" style="margin-top:8px;">早押しクイズを開始</button>
+        </div>
+
+        <button class="dash-btn danger hidden" id="activityEndBtn">アクティビティを終了</button>
+        <button class="dash-btn hidden" id="peerShowResultsBtn" style="margin-top: 6px;">結果を全体に公開</button>
+        <button class="dash-btn hidden" id="peerExportBtn" style="margin-top: 6px;">ピア評価をCSV出力</button>
+        <button class="dash-btn hidden" id="speedQuizNextBtn" style="margin-top: 6px;">次の問題へ</button>
+      </div>
+
+      <!-- コメント管理 -->
+      <div class="dash-section">
+        <h3>コメント一覧</h3>
+        <div class="dash-comment-list" id="dashCommentList"></div>
+      </div>
+
+      <!-- 危険操作 -->
+      <div class="dash-section">
+        <h3>操作</h3>
+        <button class="dash-btn" id="exportCsvBtn">コメントをCSVエクスポート</button>
+        <button class="dash-btn danger" id="clearCommentsBtn" style="margin-top: 6px;">全コメント削除</button>
+        <button class="dash-btn danger" id="closeRoomBtn" style="margin-top: 6px;">ルームを終了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>document.addEventListener("click",e=>{const h=e.target.closest(".help-icon");document.querySelectorAll(".help-icon.show-tip").forEach(i=>{if(i!==h)i.classList.remove("show-tip")});if(h)h.classList.toggle("show-tip");})</script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/display.js"></script>
+</body>
+</html>
